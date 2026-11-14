@@ -3,6 +3,11 @@
 //
 //   public/media/window.jpg   the whole window, 1400x876 at 2x
 //   public/media/rail.jpg     the chat list down the side, clipped to the rail, at 2x
+//   public/media/handoff.jpg  the chat list and the chat beside it, with the card that offers to
+//                             start another chat at the chat's foot, at 2x
+//   public/media/diff.jpg     the app with a file's diff under it and the list of changed files
+//                             beside them, the pointer on the file so the page outlines what it
+//                             draws, at 2x
 //
 // Run scripts/avif.ts afterwards for the AVIFs the page actually serves.
 //
@@ -12,6 +17,15 @@
 //   bun scripts/shots.ts            the local daemon, signed in with ~/.toyon/token
 //   bun scripts/shots.ts <url>      any shell address that carries its own #token=
 //   ROW="dark mode" bun ...         select the chat whose row says that before shooting
+//   SHOT=handoff,diff bun ...       take only the pictures named, comma separated. Without it the
+//                                   window and the rail are taken, which share one state. The
+//                                   other two are taken only when named, since each wants a state
+//                                   of its own. handoff: a chat with an unanswered handoff card
+//                                   for one piece (type `/handoff fix the footer` in a chat and
+//                                   leave the card open). diff: a chat with uncommitted changes to
+//                                   something the page on screen draws
+//   FILE=Header.tsx bun ...         the changed file the diff picture opens and points at; the
+//                                   first in the list without it
 //   WT=<id> REPO=<id> bun ...       open that worktree of that project, listed or not (the ids
 //                                   are in ~/.toyon/state.json under worktrees and repos)
 //
@@ -38,13 +52,35 @@ const ROWS = ".rail-list [data-wt]"; // one chat in the list
 const RAIL = ".rail-panel";
 const RAIL_OPEN = ".rail.hold, .rail.pinned"; // the list unfurled from its strip of dots
 const CHANGES = ".changes-dock:not(.collapsed)"; // the dock stays in the page when shut
+const CHAT = ".chat-dock"; // the chat's column beside the preview
+const CARD = ".chat-input .card"; // what the message box becomes while the agent waits on an answer
+const CENTER = ".center-root"; // the preview, and the file open under it
+const FILES = ".changes-list .git-file"; // one changed file in the changes panel
+const EDITOR = ".editor-pane"; // the file or diff open under the preview
 // localStorage the shell reads at boot (packages/shell/src/state/keys.ts)
 const PRESET = { "toyon-rail": "1", "toyon-install-offered": "1" };
 // the rail's own default is 280, where a long name fits beside all its counts. The picture of
 // the list alone takes 288, so that its 3:2 clip (two thirds of the width tall, 192) ends on
 // the sixth row's seat, six rows of 32 under the panel's top; the window picture gives it less.
-const RAIL_W = { window: 220, rail: 288 };
-const CHAT_W = 440; // the shell's default is 380
+const RAIL_W = { window: 220, rail: 288, handoff: 220 };
+// the shell's default is 380. The window picture gives the reply more room; the handoff picture
+// keeps the default, since it is shown at a card's width and every pixel of column shrinks its text
+const CHAT_W = { window: 440, handoff: 380 };
+// The diff picture's clip, from the preview's left edge to the window's right: 440 of app and
+// diff beside the changes panel at its default 220. The window is cut down to end where the clip
+// does, so the app is drawn at that width and not cropped from a wider one.
+const DIFF = { width: 660, height: 440 };
+const SHOTS = ["window", "rail", "handoff", "diff"] as const;
+type Shot = (typeof SHOTS)[number];
+
+/** the pictures this run takes: SHOT's, or the two that share a state */
+function wanted(): Set<Shot> {
+  const names = (process.env.SHOT ?? "window,rail").split(",").map((n) => n.trim()).filter(Boolean);
+  const unknown = names.filter((n) => !(SHOTS as readonly string[]).includes(n));
+  if (unknown.length > 0 || names.length === 0)
+    throw new Error(`SHOT takes ${SHOTS.join(", ")}; got ${JSON.stringify(process.env.SHOT)}`);
+  return new Set(names as Shot[]);
+}
 
 function shellUrl(): string {
   if (process.argv[2]) return process.argv[2];
@@ -98,6 +134,15 @@ class Page {
       });
     }
   }
+  /** moves the pointer to a point, in CSS px, and with `press` clicks there. The pointer stays
+   * where it was put, so what it is over stays hovered. */
+  async mouse(x: number, y: number, press = false) {
+    const at = { x, y, button: "left", clickCount: 1 };
+    await this.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+    if (!press) return;
+    await this.send("Input.dispatchMouseEvent", { type: "mousePressed", ...at });
+    await this.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...at });
+  }
   async shot(file: string, clip?: { x: number; y: number; width: number; height: number }) {
     const r = await this.send("Page.captureScreenshot", {
       format: "jpeg",
@@ -111,6 +156,7 @@ class Page {
 }
 
 async function main() {
+  const want = wanted();
   const url = shellUrl();
   mkdirSync("public/media", { recursive: true });
   const profile = join(tmpdir(), `toyon-shots-${process.pid}`);
@@ -152,12 +198,15 @@ async function main() {
     await page.send("Page.enable");
     await page.send("Runtime.enable");
     // --window-size counts the browser frame; this sets the viewport itself.
-    await page.send("Emulation.setDeviceMetricsOverride", {
-      width: WIDTH,
-      height: HEIGHT,
-      deviceScaleFactor: SCALE,
-      mobile: false,
-    });
+    const viewport = (width: number, height: number) =>
+      page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: SCALE, mobile: false });
+    await viewport(WIDTH, HEIGHT);
+    /** where an element is on the page, in CSS px */
+    const rect = (selector: string): Promise<{ x: number; y: number; width: number; height: number } | undefined> =>
+      page.eval(
+        `(() => { const r = document.querySelector(${JSON.stringify(selector)})?.getBoundingClientRect();
+          return r && { x: r.x, y: r.y, width: r.width, height: r.height }; })()`,
+      );
 
     /** Shuts the changes panel if it is up. Its chord (command B) closes it, after first bringing
      * its own tab forward when another tab was showing, so up to two presses. */
@@ -181,6 +230,8 @@ async function main() {
      * read once at boot, so each picture that wants its own is a load of its own. */
     let preset: string | undefined;
     const load = async (widths: Record<string, string>) => {
+      // a picture before this one may have left the window its own size
+      await viewport(WIDTH, HEIGHT);
       if (preset) await page.send("Page.removeScriptToEvaluateOnNewDocument", { identifier: preset });
       // runs before the shell's own script on the new document, so the shell boots with these set
       const r = await page.send("Page.addScriptToEvaluateOnNewDocument", {
@@ -238,18 +289,85 @@ async function main() {
     };
 
     // the window: a slim list, a roomy chat, the app with the rest
-    await load({ "toyon-rail-w": String(RAIL_W.window), "toyon-chat-w": String(CHAT_W) });
-    await page.shot("public/media/window.jpg");
+    if (want.has("window")) {
+      await load({ "toyon-rail-w": String(RAIL_W.window), "toyon-chat-w": String(CHAT_W.window) });
+      await page.shot("public/media/window.jpg");
+    }
 
     // the list on its own, at the width every name and count fits
-    await load({ "toyon-rail-w": String(RAIL_W.rail) });
-    const rail = await page.eval(
-      `(() => { const r = document.querySelector(${JSON.stringify(RAIL)})?.getBoundingClientRect();
-        return r && { x: r.x, y: r.y, width: r.width, height: r.height }; })()`,
-    );
-    if (!rail || rail.width === 0) throw new Error(`no ${RAIL} on the page; the rail may be collapsed at this width`);
-    // the top of the list at the step pictures' 3:2, not the whole column of empty ground
-    await page.shot("public/media/rail.jpg", { ...rail, height: Math.min(rail.height, (rail.width * 2) / 3) });
+    if (want.has("rail")) {
+      await load({ "toyon-rail-w": String(RAIL_W.rail) });
+      const rail = await rect(RAIL);
+      if (!rail || rail.width === 0) throw new Error(`no ${RAIL} on the page; the rail may be collapsed at this width`);
+      // the top of the list at the step pictures' 3:2, not the whole column of empty ground
+      await page.shot("public/media/rail.jpg", { ...rail, height: Math.min(rail.height, (rail.width * 2) / 3) });
+    }
+
+    // The offer to start another chat: the list and the chat beside it, from under the top bar to
+    // the window's foot. The list's rows hang from the top of the window and the card sits at the
+    // foot of the chat, so the window is made as short as the step pictures' 3:2 makes the clip,
+    // and both are in it.
+    if (want.has("handoff")) {
+      await load({ "toyon-rail-w": String(RAIL_W.handoff), "toyon-chat-w": String(CHAT_W.handoff) });
+      const card = JSON.stringify(CARD);
+      if (!(await page.eval(`!!document.querySelector(${card})`)))
+        throw new Error(
+          "the chat on screen has no card open; type `/handoff fix the footer` in it, leave the card unanswered, and name the chat with ROW",
+        );
+      const rail = await rect(RAIL);
+      const chat = await rect(CHAT);
+      if (!rail || rail.width === 0) throw new Error(`no ${RAIL} on the page; the rail may be collapsed at this width`);
+      if (!chat) throw new Error(`no ${CHAT} on the page; the picture is of a project with a preview, the chat beside it`);
+      const width = Math.round(chat.x + chat.width - rail.x);
+      const height = Math.round((width * 2) / 3);
+      await viewport(WIDTH, Math.round(rail.y) + height);
+      await Bun.sleep(1000);
+      // a card taller than the column is squeezed or runs up under the top bar, and a picture of
+      // it would end mid-row
+      const cut = await page.eval(
+        `(() => { const c = document.querySelector(${card});
+          return c.scrollHeight > c.clientHeight + 1 || c.getBoundingClientRect().top < ${rail.y}; })()`,
+      );
+      if (cut)
+        throw new Error(
+          `the card does not fit a ${width}x${height} picture; widen CHAT_W.handoff, which makes the picture taller, or stage a shorter text`,
+        );
+      await page.shot("public/media/handoff.jpg", { x: rail.x, y: rail.y, width, height });
+    }
+
+    // A change found on the page: the app, a changed file's diff under it, and the list of changed
+    // files beside them, with the pointer on that file. A click on the file opens its diff, and
+    // the pointer resting there is the hover that outlines what the file draws.
+    if (want.has("diff")) {
+      await load({ "toyon-rail-w": String(RAIL_W.window) });
+      // load leaves the changes panel shut; its chord opens it again
+      await page.key("b", 66, 4);
+      await page.until(`!!document.querySelector(${JSON.stringify(CHANGES)})`, "the changes panel to open", 5000);
+      const center = await rect(CENTER);
+      if (!center) throw new Error(`no ${CENTER} on the page`);
+      await viewport(Math.round(center.x) + DIFF.width, Math.round(center.y) + DIFF.height);
+      await Bun.sleep(1000);
+      const file = await page.eval(
+        `(() => { const want = ${JSON.stringify((process.env.FILE ?? "").toLowerCase())};
+          const row = [...document.querySelectorAll(${JSON.stringify(FILES)})]
+            .find((r) => r.textContent.toLowerCase().includes(want));
+          if (!row) return null;
+          row.scrollIntoView({ block: "nearest" });
+          const r = row.getBoundingClientRect();
+          return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`,
+      );
+      if (!file)
+        throw new Error(
+          process.env.FILE
+            ? `no changed file in the list says ${JSON.stringify(process.env.FILE)}`
+            : "the chat on screen has no changed files; name one that has with ROW",
+        );
+      await page.mouse(file.x, file.y, true);
+      await page.until(`!!document.querySelector(${JSON.stringify(EDITOR)})`, "the diff to open", 10000);
+      // the diff's editor loads on first use, and the outlines wait on the file's changed lines
+      await Bun.sleep(3000);
+      await page.shot("public/media/diff.jpg", { x: center.x, y: center.y, ...DIFF });
+    }
 
     ws.close();
   } finally {

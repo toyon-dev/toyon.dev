@@ -402,8 +402,8 @@ section {
 }
 
 /* How it works: the first step is the section. Its title and caption head it, and its picture,
-   the whole window changing, runs the column's width under them. The other two steps are clips
-   of the window at 2x, taken for a card's width, so they follow as a pair of cards laid out
+   the whole window changing, runs the column's width under them. The other steps are clips
+   of the window at 2x, taken for a card's width, so they follow as cards in pairs, laid out
    the same way, title and caption above the picture. All on the page column; only the hero's
    screenshot runs wide. */
 
