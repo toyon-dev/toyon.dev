@@ -23,6 +23,6 @@ const avif = (quality: number) => ({ quality, effort: 6 });
 
 await sharp(join(dir, "window.jpg")).avif(avif(50)).toFile(join(dir, "window.avif"));
 await sharp(join(dir, "window.jpg")).resize({ width: 1400 }).avif(avif(60)).toFile(join(dir, "window-1400.avif"));
-for (const name of ["ask", "phone", "rail"]) {
+for (const name of ["ask", "diff", "handoff", "phone", "rail"]) {
   await sharp(join(dir, `${name}.jpg`)).avif(avif(60)).toFile(join(dir, `${name}.avif`));
 }
