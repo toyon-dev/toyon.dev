@@ -417,16 +417,20 @@ section {
   margin-bottom: 2.5rem;
 }
 
-/* short of a section's 7rem, since the pair belongs to this one, but more than a row gap: the
-   picture above is tall, and the eye needs a beat before the next titles */
+/* One gap under every picture that has a title after it: the wide one and each row of cards.
+   Short of a section's 7rem, since they all belong to this one. */
+.steps {
+  --row: 5.5rem;
+}
+
 .steps > figure {
-  margin-bottom: 5.5rem;
+  margin-bottom: var(--row);
 }
 
 .steps ul {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 3rem var(--gutter);
+  gap: var(--row) var(--gutter);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1019,8 +1023,8 @@ footer a {
     grid-template-columns: 1fr;
   }
 
-  .steps > figure {
-    margin-bottom: 3rem;
+  .steps {
+    --row: 3rem;
   }
 
   .steps header p {
