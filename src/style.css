@@ -66,6 +66,9 @@
   --col-wide: 78rem;
   --measure: 42rem;
   --gutter: clamp(1.25rem, 5vw, 3rem);
+  /* The one space above a title that starts a part of the page: a section's, and each row of
+     cards under "Ask, and watch it change". */
+  --gap: 8rem;
   --nav: 4.5rem; /* the nav's padding and the wordmark's line, for the hero's sum */
 }
 
@@ -376,7 +379,7 @@ footer a:hover {
 section {
   max-width: var(--col);
   margin: 0 auto;
-  padding: 7rem 0 0;
+  padding: var(--gap) 0 0;
 }
 
 /* The one thing allowed past the column: the screenshot runs wider. */
@@ -417,20 +420,16 @@ section {
   margin-bottom: 2.5rem;
 }
 
-/* One gap under every picture that has a title after it: the wide one and each row of cards.
-   Short of a section's 7rem, since they all belong to this one. */
-.steps {
-  --row: 5.5rem;
-}
-
+/* Under every picture that has a title after it, the wide one and each row of cards, the same
+   gap a section has above its title. */
 .steps > figure {
-  margin-bottom: var(--row);
+  margin-bottom: var(--gap);
 }
 
 .steps ul {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--row) var(--gutter);
+  gap: var(--gap) var(--gutter);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -470,7 +469,7 @@ section {
 .run {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 2rem var(--gutter);
+  gap: 3rem var(--gutter);
 }
 
 /* The columns are the same height, and each one's link sits on the bottom edge, so the two links
@@ -481,8 +480,11 @@ section {
   flex-direction: column;
 }
 
+/* The link is the column's last line and carries no margin under it, so the gap to the next
+   section's title is the section's own and nothing more. */
 .run > div > .note:last-child {
   margin-top: auto;
+  margin-bottom: 0;
 }
 
 .run pre {
@@ -1005,6 +1007,10 @@ footer a {
     font-size: 100%;
   }
 
+  :root {
+    --gap: 5.5rem;
+  }
+
   .hero {
     min-height: 0;
     padding: 3rem 0;
@@ -1021,10 +1027,6 @@ footer a {
   .steps ul,
   .run {
     grid-template-columns: 1fr;
-  }
-
-  .steps {
-    --row: 3rem;
   }
 
   .steps header p {
@@ -1046,9 +1048,5 @@ footer a {
   .steps h3 {
     font-size: 1.1rem;
     margin-top: 0;
-  }
-
-  section {
-    padding-top: 4.5rem;
   }
 }
