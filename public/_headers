@@ -18,6 +18,12 @@
 /datenschutz
   Link: </fonts/newsreader-latin-opsz-400.woff2>; rel=preload; as=font; crossorigin
 
+# The font's own page opens on a specimen set in both of its weights.
+/mono
+  Link: </fonts/newsreader-latin-opsz-400.woff2>; rel=preload; as=font; crossorigin
+  Link: </fonts/toyon-mono-regular-2026-11h.woff2>; rel=preload; as=font; crossorigin
+  Link: </fonts/toyon-mono-bold-2026-11h.woff2>; rel=preload; as=font; crossorigin
+
 /docs/
   Link: </fonts/newsreader-latin-opsz-400.woff2>; rel=preload; as=font; crossorigin
 

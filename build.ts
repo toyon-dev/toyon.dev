@@ -63,6 +63,8 @@ const part = (page: string, tag: string) =>
     .match(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`))?.[1]
     .replace(/[ \t]*<!--[\s\S]*?-->\n?/g, "")
     .replace(/^\n+|\n+$/g, "") ?? "";
+// a page's own <style> (mono.html has one), less its comments, like the stylesheet's
+const bare = (head: string) => head.replace(/<style>[\s\S]*?<\/style>/g, (style) => style.replace(/[ \t]*\/\*[\s\S]*?\*\/\n?/g, ""));
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 // a paragraph of markdown as plain words, for a meta description or an index line
 const plain = (md: string) => md.replace(/`/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/\*+/g, "").replace(/\s+/g, " ").trim();
@@ -172,7 +174,7 @@ async function build() {
   for (const name of await readdir(SRC)) {
     if (!name.endsWith(".html") || name === "layout.html") continue;
     const page = await readFile(join(SRC, name), "utf8");
-    await writeFile(join(OUT, name), render(part(page, "head"), part(page, "body")));
+    await writeFile(join(OUT, name), render(bare(part(page, "head")), part(page, "body")));
   }
   await docs(render);
 }
