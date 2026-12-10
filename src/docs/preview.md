@@ -26,6 +26,70 @@ For a shared control, such as a `<button>` inside your own `Button` component, t
 
 The picker draws an outline and never changes the page.
 
+A pick also attaches a picture of the preview with an outline around the element. The picture and the element are one chip. The picture has no outline when the element cannot be told from others like it, as in a long list. If the page cannot draw its picture, the chip is the element alone and the reason is under the chat box.
+
+## Marking the page
+
+Hold <kbd>⌥</kbd> over the preview. Click an element, or drag a box around an area.
+
+Your message gets:
+
+- after a click, a picture of the whole preview with a ring where you clicked, and a chip for the element,
+- after a drag, a picture of the area inside the box, and a chip for each element that is whole inside it, four at most. If no element is whole inside the box, the chip is the element under its middle.
+
+After a click, the picture and its element are one chip, as with the picker. After a drag around several elements, the picture and each element are chips of their own. The agent is told which elements a picture was taken with, and that the ring or outline is Toyon's and not on the page.
+
+The mark button in the chat box works without the key. Press it, then click or drag once. <kbd>Esc</kbd> cancels.
+
+On a phone, a round button lies over the preview. Tap it to attach a picture of the screen. Toyon then opens the chat. Drag the button to move it; it stays against the left or right edge.
+
+To mark an element or a box on a phone, open the menu and choose "attach a picture of the page", then tap or drag. To cancel, switch to another tab.
+
+- Another key pressed while <kbd>⌥</kbd> is down cancels the mark, so <kbd>⌥↑</kbd> and the other shortcuts work as before.
+- With the preview in the full window, <kbd>⌥</kbd> is left to your app.
+
+### At three widths
+
+Choose "attach pictures at phone, tablet and desk widths" in the command palette, or in the menu on a phone. Toyon sets the preview 390, 768 and 1280 pixels wide in turn, takes a picture at each, and puts the preview back. The three pictures are attached to your message.
+
+- The page is the same page at each width. It is not loaded again, so what you typed and where you scrolled stay.
+- The page gets a resize for each width. Each picture is taken when the page has not changed for half a second.
+- It works from a phone: the desk picture is the page laid out 1280 wide.
+
+### What the picture leaves out
+
+The page draws the picture from its own markup. The browser is not asked for permission. Some things do not come out as they are on screen:
+
+- A frame from another site is left out. Toyon says so under the chat box.
+- A WebGL canvas is in the picture if the page redraws it at least ten times a second, as a game does. If the page redraws it only when something changes, as a map does, it is blank.
+- Checkboxes and other native controls lose the system accent colour.
+- An image from another site is fetched by Toyon for the picture. If it cannot be fetched, it is left out and Toyon says so.
+- A page whose Content-Security-Policy keeps images to named origins cannot draw its picture. The element chips are still attached.
+
+## Permissions
+
+The preview is a frame inside Toyon. A browser lets a frame use a feature only if the page around it allows that feature.
+
+Allowed in the preview:
+
+- Fullscreen, gamepads, the keyboard layout, the screen wake lock, the motion sensors and WebXR.
+- Writing to the clipboard.
+- Protected video (Encrypted Media Extensions).
+- The share sheet, screen capture, passkeys and the Payment Request sheet. You confirm each use in the browser's dialog.
+
+Not allowed in the preview:
+
+- The camera, the microphone and your location.
+- Reading the clipboard.
+- MIDI, USB, serial, HID and Bluetooth devices.
+- The list of installed fonts, window placement across screens and idle detection.
+
+A browser saves your answer for these under Toyon's address. One "allow" would then apply to the preview of every project, and to every script those pages load.
+
+To use one of them, open the page in its own tab. Right-click the back, forward or reload button in the top bar and choose "open in a new tab". In the installed app the item is "open in the browser". On a phone, press the button beside the preview tab. The browser then asks about that page only.
+
+Sound plays after you click in the preview, as in a tab.
+
 ## When the page is empty
 
 If the server crashed or never answered, a card replaces the page with the reason and the last lines of its output.
@@ -35,6 +99,6 @@ If the server crashed or never answered, a card replaces the page with the reaso
 
 ## Limits
 
-- No screenshots of the frame. A page cannot capture itself, so the picker sends markup and text.
 - No network panel. Use your browser's devtools on the frame.
+- No `SharedArrayBuffer`. A page that needs it, such as a WebAssembly build with threads, runs in its own tab.
 - No shared logins. Each copy has its own cookies, so a new chat's app starts signed out, and an OAuth provider cannot redirect into a preview. See [backends.md](backends.md#a-database-per-copy).

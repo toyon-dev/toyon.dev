@@ -25,8 +25,8 @@ Every process a shell command starts runs in an OS sandbox: Seatbelt on macOS, b
 
 | Agent | Sandbox |
 |---|---|
-| Claude Code | Claude Code's, built from settings Toyon writes. |
-| Codex | Codex's. |
+| Claude Code | Claude Code's, built from settings Toyon writes. A command that Claude Code marks to run outside it needs your approval in ask and plan mode. In sandbox mode it is [reviewed](#reviewer) first. In auto mode it runs. |
+| Codex | Codex's. A command that needs to run outside it asks for your approval first, in every mode except auto. A request to widen the sandbox asks in every mode. |
 | OpenCode | Toyon's. OpenCode has no sandbox, so Toyon runs all of OpenCode inside one. |
 
 File tools do not go through the shell. A permission policy applies the same write limits to them. A refused write shows in the transcript.
@@ -43,17 +43,37 @@ An agent cannot change its sandbox or another agent's. These paths in the copy a
 
 Skills, commands and prompts in those directories, and their scripts, can be edited.
 
-Agents cannot read or write `~/.toyon/token` or `agents.json`. The exception is Codex, whose shell commands can read the token.
+Agents cannot read or write `~/.toyon/token` or `agents.json`. The exceptions are Codex, whose shell commands can read the token, and any command that runs outside the sandbox.
 
 ## Permission modes
 
-Each chat has a permission mode: auto, ask or plan. The mode is per chat, so one chat can run in ask while the others run in auto. See [using.md](using.md#permission-modes).
+Each chat has a permission mode: sandbox, auto, ask or plan. The mode is per chat, so one chat can run in ask while the others run in sandbox. See [using.md](using.md#permission-modes).
+
+In auto mode, a command that Claude Code or Codex runs outside its sandbox runs without asking. That command can read and write anything your user can, including Toyon's token and the agent's settings. New chats start in sandbox mode. To switch a chat to auto, pick it next to the prompt, type `/auto`, or choose it on the approval card. Approving a plan also switches the chat to auto, unless you choose manual approval.
+
+### Reviewer
+
+In sandbox mode, a command that Claude Code marks to run outside the sandbox is reviewed before you are asked. The review is one question to Claude's smallest model, on your own sign-in. It takes about 2 seconds.
+
+- If the answer is safe, the command runs. Its row in the chat is marked `reviewed`.
+- If the answer is anything else, or there is no answer, you get the approval card. The card shows the reason.
+- A command that names a secret, an agent's settings file, `sudo`, a push or a pull request gets the card with no review.
+- A command that Claude Code leaves running in the background gets the card with no review.
+
+The reviewer is given the command and the path of the copy. It is not given the agent's messages or the output of any tool. It does not open the files that the command runs.
+
+The reviewer stops a careless command. It does not stop an agent that writes a script in the copy and then runs it outside the sandbox.
+
+Codex has no reviewer. A Codex command outside the sandbox asks for your approval in sandbox mode.
+
+To turn the reviewer off on a machine, set `reviewer` to `false` in the [policy file](policy.md). In ask mode nothing is reviewed and every command asks.
 
 ## Pushing
 
 A copy's commits are written to the main repository's `.git`, so the sandbox has to allow writes there. The sandbox cannot distinguish a commit from a push.
 
 - **Claude Code and OpenCode.** `git push`, branch deletion, `git worktree` and `gh pr` are refused by rules in the configuration Toyon writes. The rules are checked before a command runs.
+- **Claude Code.** Its `EnterWorktree` and `ExitWorktree` tools are denied by name in the same configuration.
 - **Codex.** There are no such rules.
 - **All agents** are instructed not to push.
 
@@ -61,7 +81,7 @@ The rules match the text of the command. A command written differently could get
 
 ## Tools Toyon gives agents
 
-Toyon gives each agent four tools over MCP: `worktrees`, `handoff`, `own` and `stop`. What they do is in [agents.md](agents.md). This section covers who can call them and what they are limited to.
+Toyon gives each agent five tools over MCP: `worktrees`, `handoff`, `own`, `stop` and `screenshot`. What they do is in [agents.md](agents.md). This section covers who can call them and what they are limited to.
 
 Access:
 
@@ -74,9 +94,10 @@ Access:
 Limits:
 
 - `worktrees` only reads. The agent could read the same information from disk.
-- `handoff` only proposes. Nothing starts until you approve. A chat started from it uses the proposing chat's permission mode.
+- `handoff` only proposes. Nothing starts until you approve. A chat started from it uses the proposing chat's permission mode. If that mode is plan, the new chat starts in auto mode.
 - `own` starts a command in the copy. It is refused in plan mode.
 - `stop` interrupts the running turn of a chat started from one of the calling chat's tasks. It cannot stop any other chat. It changes no files and removes nothing. The stopped chat shows which chat asked and why.
+- `screenshot` gives the agent a picture of its chat's preview as it is in your browser, with what you typed into the page. The agent can call it at any time, and each call is a row in the chat with the picture under it. It can open another page of the same preview first. It changes no files, and it cannot take a picture of anything outside the preview.
 
 ## Managed machines
 

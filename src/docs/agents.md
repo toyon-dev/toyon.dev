@@ -21,7 +21,7 @@ Sign in to an agent from the chat, with that agent's account. MCP servers run th
 
 ## Tools
 
-Toyon gives each agent four tools over MCP.
+Toyon gives each agent five tools over MCP.
 
 | Tool | What it does |
 |---|---|
@@ -29,6 +29,7 @@ Toyon gives each agent four tools over MCP.
 | [`handoff`](#handoff) | Proposes splitting work into tasks, each for a chat. |
 | [`own`](#own) | Starts the copy's own instance of a shared command. |
 | [`stop`](#stop) | Stops the turn of a chat started from one of this chat's tasks. |
+| [`screenshot`](#screenshot) | Takes a picture of the copy's preview. |
 
 An agent gets the tools if it announces HTTP MCP support when a session starts. Claude Code and Codex do. Who can call the tools is in [trust.md](trust.md).
 
@@ -43,7 +44,7 @@ With a query, it returns only the chats whose title, branch or messages mention 
 Splits planned work into tasks. The agent gives you a list, and each task goes to one of:
 
 - this chat,
-- a new chat, in this project or in another open project,
+- a new chat, in this project, in another open project, or in a new project,
 - an open chat that is already working on that part.
 
 A new chat works on a new copy of the project. The app calls it a worktree.
@@ -54,6 +55,8 @@ Before you approve:
 - Outside plan mode, the list is a card in the chat.
 - The list shows any other project involved and the permission mode.
 - Nothing starts until you approve.
+
+**A new project.** The agent can propose a task for a project that does not exist yet, for example a library moved out of this one. The list shows the name and the folder. When you approve, Toyon makes the folder beside your other projects with an empty git repository, opens it, and starts the chat there. Toyon does not create a remote and does not push. A task for a new project cannot wait for a branch.
 
 After you approve:
 
@@ -98,6 +101,17 @@ Stops the running turn of a chat that was started from one of this chat's tasks.
 - The chat and its copy stay. A message already queued there runs next, as after any stop.
 - It cannot stop a chat that a task was sent to, or any other chat. Stop those yourself.
 - It cannot archive a chat.
+
+### `screenshot`
+
+Takes a picture of the copy's preview and gives it to the agent. The chat shows the picture under the call.
+
+- The page draws the picture in your browser, as it does for a [mark](preview.md#marking-the-page). The chat must be open in a Toyon tab with its preview on screen. If it is not, the agent is told that there is no picture.
+- The picture is of the part on screen. The agent can ask for the whole page.
+- The agent can name a page to open first. Your preview goes to that page.
+- The agent can ask for a width from 320 to 1920 pixels, to see the page as a phone or a desk lays it out. Your preview is that wide for the moment of the picture, then as it was.
+- The picture is taken when the page has not changed for half a second. A page that loads its data more slowly can be drawn before the data arrives.
+- The picture leaves out [what a mark's picture leaves out](preview.md#what-the-picture-leaves-out). The agent is told what was left out.
 
 ## Claude Code
 
@@ -147,6 +161,7 @@ Codex installs on first start and reads its own config file.
 
 - Its sandbox does not accept a list of denied files, so its shell commands can read Toyon's token.
 - Only its instructions stop it from pushing.
+- Codex asks for your approval before it runs a command outside its sandbox, in every mode except auto. `git commit` is one such command.
 - Use ask mode for a copy that matters.
 
 ## OpenCode

@@ -8,7 +8,7 @@ A project's settings are in `.toyon/settings.json`. They list the commands Toyon
 - `.toyon/settings.local.json` or `toyon.local.json` overrides it for you only, and is not committed.
 - Comments and trailing commas are allowed.
 
-The first time you open a project, Toyon guesses the file from `package.json`, asks you to confirm it, and saves it. Without a `dev` or `start` script the guess is empty, and the agent can fill it in.
+The first time you open a project, Toyon guesses the file from `package.json` and shows the commands it found. Press start to save the file and run them. To edit them first, press settings. To have the agent read the project and write the file, press "let the agent work it out". Without a `dev` or `start` script the guess is empty.
 
 Each copy uses the settings file from its own branch, plus your local overrides. A branch that changes the settings is previewed with the new settings before it lands. If the branch has no settings file, the copy uses main's.
 
@@ -32,9 +32,9 @@ Each copy uses the settings file from its own branch, plus your local overrides.
 |---|---|
 | `setup` | Commands run once, in order, when a copy is created. |
 | `teardown` | Commands run once, in order, when a copy is removed or archived. A restored copy runs `setup` again. |
-| `run` | Long-running commands, each with a name and a terminal tab. See [`run`](#run). |
-| `preview` | The `run` command the preview shows. Default: `web`, or the first one. |
-| `check` | A command that must exit 0 before a copy can land. It runs after every finished turn. Its output shows in the chat. It does not run again if no file changed since it passed. |
+| `run` | Long-running commands, each with a name and a terminal tab. See [`run`](#run). Leave it out when the project has nothing to run, such as a library. |
+| `preview` | The `run` command the preview shows. Default: `web`, or the first one. A [terminal command](#terminal-commands) is shown in a terminal. |
+| `check` | A command that must exit 0 before a copy can land. It runs after every finished turn. Its output shows in the chat. It does not run again if no file changed since it passed. A message sent while it runs does not stop it. If the agent then changes a file, it stops and runs again when the turn ends. |
 | `land` | How work lands. See [`land`](#land). |
 | `afterLand` | Commands run in the main checkout after work lands. See [`afterLand`](#afterland). |
 | `timeouts` | How long a run may take. See [`timeouts`](#timeouts). |
@@ -51,14 +51,52 @@ A value is a command, or an object with these fields:
 | `paths` | Globs. If a copy changes a matching file, it runs its own instance of the command. |
 | `setup`, `teardown` | Commands run before a copy first runs this command, and when the copy is removed. |
 | `remotes` | Named addresses a copy can use instead of running the command. |
+| `view` | `"terminal"` for a command-line program. See [Terminal commands](#terminal-commands). Default: `"page"`. |
+| `rerun` | `false` for a terminal command that watches files itself. Default: Toyon runs it again when files change. |
 
 How commands are shared is in [backends.md](backends.md).
+
+### Terminal commands
+
+A command-line program has no page to serve. Give its command `"view": "terminal"`:
+
+```json
+{
+  "run": {
+    "cli": { "cmd": "cargo run -- demo.txt", "view": "terminal" }
+  }
+}
+```
+
+If it is the [`preview`](#keys) command, it is shown in a terminal where the preview would be.
+
+- The command does not have to listen on `$PORT` or keep running.
+- When it exits, its output stays on screen. The top bar shows the exit code.
+- Toyon runs it again when a turn ends with changed files, and when you save a file in the editor. Each run starts on a cleared screen.
+- If you typed into the command, Toyon leaves it running. The top bar shows "Files changed since this started." and a "rerun" button.
+- <kbd>⌘R</kbd> runs it again at any time.
+- The terminal draws pictures the command prints: a PNG, JPEG or GIF as an iTerm2 inline image, or a sixel picture. A command that prints its screenshots shows them after every run. An inline image must give its `size` in bytes, as `imgcat` does.
+- After a reload, the terminal shows the last 8 MB the run printed. Pictures count toward that.
+- For a command that watches files itself, such as `cargo watch -x run`, set `"rerun": false`.
+- A file the command writes into the project counts as a change. Add it to `.gitignore`, or the command runs again after every turn.
+- Every copy runs its own. `"from": "trunk"`, `paths` and `remotes` are refused.
+- It is not shown on a phone, and full-window mode is off for it.
+- Toyon does not guess a terminal command. Write it yourself, or ask the agent.
 
 ### `land`
 
 - `route`: `merge` merges into main on your machine and pushes nothing. This is the default. `push` merges, then pushes main. `pr` pushes the branch and opens a pull request on GitHub.
 - `method`: `rebase` to keep each commit with no merge commit, `squash` for one commit, `merge` for a merge commit. Default on the `merge` and `push` routes: `rebase`, except that a branch holding a merge commit lands under a merge commit. With `rebase` written, that branch is refused until it is rebased. Default on the `pr` route: whatever the repository allows, squash first.
 - `automerge`: `pr` only. GitHub merges the pull request once its rules allow.
+- `mergeWith`: `pr` only. A command of your own that lands the pull request, in place of GitHub's merge: `gh pr merge --admin --squash`, or your team's landing tool. It cannot be set together with `automerge`.
+
+With `mergeWith`, one `land` press commits, pushes the branch, opens the pull request and runs the command.
+
+- It runs in the copy, in your login shell, on the pushed branch. `TOYON_PR` holds the pull request's number and `TOYON_PR_URL` its address.
+- It runs as soon as the pull request is open. Toyon does not wait for GitHub's checks or reviews, so `check` is the gate.
+- Its output shows in the chat. If it exits with an error, the pull request stays open and `land` runs the command again.
+- The copy shows as landed once GitHub reports the pull request merged.
+- `method` is not used. The command decides how the commits arrive.
 
 The `pr` route needs the `gh` CLI, signed in. Without it, Toyon still pushes the branch and you open the pull request yourself. `toyon doctor` reports whether `gh` is installed and signed in.
 
@@ -82,7 +120,7 @@ How long a run may take before Toyon kills it. The keys are `setup`, `check` and
 
 ### `cache`
 
-A new copy starts with main's `node_modules`, cloned where the filesystem supports it: APFS, btrfs and XFS. Anything else a copy builds is deleted with the copy unless `cache` lists it:
+A new copy starts with main's `node_modules`, cloned where the filesystem supports it: APFS, btrfs and XFS. A package in a subfolder is included: `web/node_modules` is cloned if `web/package.json` is committed and git ignores the folder. Anything else a copy builds is deleted with the copy unless `cache` lists it:
 
 ```json
 {
@@ -95,6 +133,7 @@ A new copy starts with main's `node_modules`, cloned where the filesystem suppor
 - A path that does not exist is skipped. A path the new copy already has is not replaced.
 - A SQLite file is saved with its `-wal` and `-journal` files.
 - A cache is reused only with the same platform, lockfiles and tool versions. Of those that match, a copy takes the one saved at its base commit, or the newest.
+- Lockfiles in subfolders count if they are committed, such as `web/yarn.lock`.
 
 The long form adds to what must match:
 
@@ -117,12 +156,54 @@ On APFS, btrfs and XFS a cache shares disk blocks with the copy it came from. On
 
 ## Command requirements
 
-A `run` command must stay in the foreground and listen on `$PORT`. How it reloads is up to the command.
+A `run` command must stay in the foreground and listen on `$PORT`. How it reloads is up to the command. A [terminal command](#terminal-commands) is exempt.
 
 - Each command gets its own `$PORT`.
 - Each command gets the addresses of the others: `<NAME>_URL` and `VITE_<NAME>_URL`, plus `API_URL` for a command named `api`. An address stays the same for the copy's life, whether the command runs in the copy, on main or at a remote.
 - Toyon's guess adds the port flag: `--port $PORT --strictPort` for Vite, `--port $PORT` for Astro.
 - If a server starts on a different port, Toyon detects the port and the process log shows which flag to add. If it never listens, the preview shows an error.
+- The preview sends each request on with `Host: localhost:<the command's port>`. The address the browser asked is in the `Forwarded` header, for a server that writes its own address into what it serves.
+- A file the server sends compressed reaches the browser compressed, with its length.
+
+## Start time
+
+`toyon logs` shows how long a copy took to start: one line for setup and one for each `run` command.
+
+```
+12:04:31 info  [wt-2e6a] setup took 21.4s: copying dependencies 0.3s, yarn install 21.1s
+12:04:38 info  [wt-2e6a] web answered on :51234 after 6.2s
+```
+
+- `setup took` lists the cache restore, the copy of `node_modules` and each setup command.
+- `answered` is the time from the command starting to its port accepting a connection.
+
+Vite compiles a file when the browser first asks for it, so the first page load takes longer than later ones. To compile files when the server starts, list them in the Vite config:
+
+```js
+export default defineConfig({
+  server: {
+    warmup: { clientFiles: ["./src/main.tsx", "./src/pages/*.tsx"] },
+  },
+});
+```
+
+## Large repositories
+
+Toyon runs `git status` in each copy to list its changes. In a repository with hundreds of thousands of files, git's untracked cache makes that faster. Git leaves the cache off by default. To turn it on, add the command to `setup`:
+
+```json
+{
+  "setup": [
+    "git config --get core.untrackedCache >/dev/null || git config core.untrackedCache true",
+    "npm install"
+  ]
+}
+```
+
+- The command writes the repository's git config. Main and every copy share it.
+- It writes only when the value is unset. A value you chose stays, in any git config file.
+- The cache needs a filesystem that updates a folder's modification time. To test yours, run `git update-index --test-untracked-cache`.
+- `status.showUntrackedFiles` can stay at any value.
 
 ## Sleep
 

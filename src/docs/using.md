@@ -24,13 +24,15 @@ Your first message starts a copy of the project: a branch and a git worktree, wi
 - Uncommitted changes on main can be moved into the copy.
 - The dot beside each chat shows whether its app is running or it is waiting for you. The counts show how much it changed.
 - After two hours unopened, a copy's servers stop. The chat and the agent keep running. See [settings.md](settings.md#sleep).
-- A project without a page still works. The chat is shown where the preview would be.
+- A project without a page still works. A command-line program is shown in a terminal where the preview would be. With nothing to run, the chat is shown there. See [settings.md](settings.md#terminal-commands).
 
 ## Ask for a change
 
 Type what you want and send it. Toyon tells the agent which page you are on and what errors it has thrown. See [preview.md](preview.md#what-the-agent-is-told).
 
-- **Point at the page.** Press <kbd>⌘E</kbd>, or the pick button in the chat box, then click an element. It becomes a chip in your message, and the agent gets its component, file and line.
+- **Point at the page.** Press <kbd>⌘E</kbd>, then click an element. It becomes a chip in your message with a picture of the page, and the agent gets its component, file and line. To send the element alone, right-click the chip and choose "remove the picture".
+- **Mark the page.** Hold <kbd>⌥</kbd> over the preview, then click an element or drag a box. Your message gets a picture: the whole preview with a ring where you clicked, or the area inside the box. See [preview.md](preview.md#marking-the-page).
+- **Draw on a picture.** Press the pen on a picture in the chat box, then draw with the pointer or a finger. Press done, and your message gets the drawn picture.
 - **Steer.** Send a message while the agent is working. OpenCode cannot be steered mid-turn.
 - **Run a command yourself.** Start the line with `!`. The agent is told what you ran with your next message, but not the output.
 - **Split off part of the work.** `/handoff fix the footer` proposes a new chat for that task. It starts when you approve. See [agents.md](agents.md).
@@ -50,13 +52,16 @@ If the server crashed, a card replaces the page. See [preview.md](preview.md#whe
 
 ## Permission modes
 
-Each chat has a mode, shown next to the prompt. Type `/auto`, `/ask` or `/plan` to switch.
+Each chat has a mode, shown next to the prompt. Type `/sandbox`, `/auto`, `/ask` or `/plan` to switch.
 
 | Mode | What the agent can do |
 |---|---|
-| auto | The default. Edits and sandboxed commands run. A plan still needs your approval. |
+| sandbox | The default. Edits and sandboxed commands run. A plan needs your approval. A command that would run outside the sandbox is reviewed first. It needs your approval unless the reviewer finds it safe. |
+| auto | The same as sandbox, but a command that would run outside the sandbox runs with no review and no approval. |
 | ask | Every edit and every command needs your approval first. |
 | plan | The agent can read but not change anything. It proposes a plan, and approving it starts the work in auto or ask. |
+
+In sandbox mode, the approval card for a command outside the sandbox can also switch the chat to auto.
 
 What the sandbox allows in each is in [trust.md](trust.md).
 
