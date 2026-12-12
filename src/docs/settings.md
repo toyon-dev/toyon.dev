@@ -10,6 +10,8 @@ A project's settings are in `.toyon/settings.json`. They list the commands Toyon
 
 The first time you open a project, Toyon guesses the file from `package.json` and shows the commands it found. Press start to save the file and run them. To edit them first, press settings. To have the agent read the project and write the file, press "let the agent work it out". Without a `dev` or `start` script the guess is empty.
 
+A new project has no settings file. Toyon starts the commands as soon as the agent writes one.
+
 Each copy uses the settings file from its own branch, plus your local overrides. A branch that changes the settings is previewed with the new settings before it lands. If the branch has no settings file, the copy uses main's.
 
 ```json
@@ -53,6 +55,8 @@ A value is a command, or an object with these fields:
 | `remotes` | Named addresses a copy can use instead of running the command. |
 | `view` | `"terminal"` for a command-line program. See [Terminal commands](#terminal-commands). Default: `"page"`. |
 | `rerun` | `false` for a terminal command that watches files itself. Default: Toyon runs it again when files change. |
+| `still` | A path on the command's port that returns a PNG or JPEG of the program's screen. See [A still for the agent](adapters.md#a-still-for-the-agent). |
+| `stopTimeout` | How long the command has to exit after SIGTERM before Toyon kills it, from `"1s"` to `"30s"`. Default: `"3s"`. Set it for a command that saves state when it stops, such as an emulator. |
 
 How commands are shared is in [backends.md](backends.md).
 
@@ -74,7 +78,7 @@ If it is the [`preview`](#keys) command, it is shown in a terminal where the pre
 - When it exits, its output stays on screen. The top bar shows the exit code.
 - Toyon runs it again when a turn ends with changed files, and when you save a file in the editor. Each run starts on a cleared screen.
 - If you typed into the command, Toyon leaves it running. The top bar shows "Files changed since this started." and a "rerun" button.
-- <kbd>⌘R</kbd> runs it again at any time.
+- <kbd>⌘R</kbd> runs it again at any time. The agent can run it again with its [`restart`](agents.md#restart) tool.
 - The terminal draws pictures the command prints: a PNG, JPEG or GIF as an iTerm2 inline image, or a sixel picture. A command that prints its screenshots shows them after every run. An inline image must give its `size` in bytes, as `imgcat` does.
 - After a reload, the terminal shows the last 8 MB the run printed. Pictures count toward that.
 - For a command that watches files itself, such as `cargo watch -x run`, set `"rerun": false`.
@@ -130,6 +134,8 @@ A new copy starts with main's `node_modules`, cloned where the filesystem suppor
 ```
 
 - The paths are saved when `check` passes, and restored into each new copy before `setup` runs.
+- `cache` is read from main's settings file. A `cache` key added in a copy has no effect until it lands.
+- A cache is saved once for each commit of main that a copy starts from: at the first `check` that passes. Later checks on that commit save nothing.
 - A path that does not exist is skipped. A path the new copy already has is not replaced.
 - A SQLite file is saved with its `-wal` and `-journal` files.
 - A cache is reused only with the same platform, lockfiles and tool versions. Of those that match, a copy takes the one saved at its base commit, or the newest.
@@ -158,12 +164,15 @@ On APFS, btrfs and XFS a cache shares disk blocks with the copy it came from. On
 
 A `run` command must stay in the foreground and listen on `$PORT`. How it reloads is up to the command. A [terminal command](#terminal-commands) is exempt.
 
+A command that serves a page for a game or an emulator is an [adapter](adapters.md).
+
 - Each command gets its own `$PORT`.
 - Each command gets the addresses of the others: `<NAME>_URL` and `VITE_<NAME>_URL`, plus `API_URL` for a command named `api`. An address stays the same for the copy's life, whether the command runs in the copy, on main or at a remote.
 - Toyon's guess adds the port flag: `--port $PORT --strictPort` for Vite, `--port $PORT` for Astro.
 - If a server starts on a different port, Toyon detects the port and the process log shows which flag to add. If it never listens, the preview shows an error.
 - The preview sends each request on with `Host: localhost:<the command's port>`. The address the browser asked is in the `Forwarded` header, for a server that writes its own address into what it serves.
 - A file the server sends compressed reaches the browser compressed, with its length.
+- `bun` and `bunx` work in a command even if bun is not installed. Toyon's own bun is used when the machine has none. A bun you installed is used first.
 
 ## Start time
 

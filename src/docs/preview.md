@@ -2,6 +2,8 @@
 
 The preview is a browser frame showing your copy's dev server. How to use it is in [using.md](using.md); its shortcuts are listed under <kbd>⌘,</kbd>.
 
+To show a game or an emulator in it, see [adapters.md](adapters.md).
+
 ## What the agent is told
 
 With every message, Toyon tells the agent:
@@ -89,6 +91,29 @@ A browser saves your answer for these under Toyon's address. One "allow" would t
 To use one of them, open the page in its own tab. Right-click the back, forward or reload button in the top bar and choose "open in a new tab". In the installed app the item is "open in the browser". On a phone, press the button beside the preview tab. The browser then asks about that page only.
 
 Sound plays after you click in the preview, as in a tab.
+
+## When the preview is hidden
+
+A page in the preview cannot tell when Toyon hides it. The browser reports the page as visible for as long as the tab is. A page that keeps working without drawing, such as one that streams a game or polls a server, can ask Toyon:
+
+```js
+let shown = true;
+if (parent !== window) {
+  addEventListener("message", (e) => {
+    const d = e.data;
+    if (e.source === parent && d?.__toyon && d.type === "visible" && typeof d.on === "boolean") {
+      shown = d.on;
+    }
+  });
+  parent.postMessage({ __toyon: true, type: "visible" }, "*");
+}
+```
+
+- Toyon answers, then sends the message again each time the answer changes.
+- The preview is hidden while another chat is open, while a setup view or a file at full height is shown in its place, and on a phone while another screen is open.
+- A hidden tab or a minimised window is the browser's to report. Pause when `document.hidden` is true or `shown` is false.
+- A page that does not ask needs no change.
+- In a tab of its own the page gets no answer, and `shown` stays true.
 
 ## When the page is empty
 

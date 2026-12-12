@@ -21,7 +21,7 @@ Sign in to an agent from the chat, with that agent's account. MCP servers run th
 
 ## Tools
 
-Toyon gives each agent five tools over MCP.
+Toyon gives each agent six tools over MCP.
 
 | Tool | What it does |
 |---|---|
@@ -29,6 +29,7 @@ Toyon gives each agent five tools over MCP.
 | [`handoff`](#handoff) | Proposes splitting work into tasks, each for a chat. |
 | [`own`](#own) | Starts the copy's own instance of a shared command. |
 | [`stop`](#stop) | Stops the turn of a chat started from one of this chat's tasks. |
+| [`restart`](#restart) | Restarts one of the copy's run commands. |
 | [`screenshot`](#screenshot) | Takes a picture of the copy's preview. |
 
 An agent gets the tools if it announces HTTP MCP support when a session starts. Claude Code and Codex do. Who can call the tools is in [trust.md](trust.md).
@@ -102,15 +103,32 @@ Stops the running turn of a chat that was started from one of this chat's tasks.
 - It cannot stop a chat that a task was sent to, or any other chat. Stop those yourself.
 - It cannot archive a chat.
 
+### `restart`
+
+Restarts one run command of the copy, by its name in the settings file. The agent gives a reason.
+
+- The agent calls it for a change the running command does not pick up by reloading: startup code, a changed config, the server's own source.
+- The row in the chat shows the command and the reason.
+- The agent waits up to 45 seconds. It is told that the command answers on its port again, or that it did not come back, with the last lines the command printed.
+- A terminal command is run again. If you typed into it, Toyon leaves it running and offers you the rerun in the top bar.
+- If the copy is asleep or has not started, all its commands start.
+- If the settings file changed since the commands started, all of them restart with the new settings. A command you just added to the file starts this way.
+- A shared command that runs on main is not restarted. The agent calls [`own`](#own) first.
+- It does not run `setup` and does not reload your preview.
+- In a new project with no settings file yet, it is refused. Toyon starts the commands once the agent writes the file.
+- It is refused in plan mode.
+
 ### `screenshot`
 
 Takes a picture of the copy's preview and gives it to the agent. The chat shows the picture under the call.
 
-- The page draws the picture in your browser, as it does for a [mark](preview.md#marking-the-page). The chat must be open in a Toyon tab with its preview on screen. If it is not, the agent is told that there is no picture.
+- The page draws the picture in your browser, as it does for a [mark](preview.md#marking-the-page). Toyon must be open in a browser tab. If no tab is open, the agent is told that there is no picture.
+- The tab can be on another chat. It then draws this chat's page out of sight, at the size of the preview it shows. The preview must be running.
 - The picture is of the part on screen. The agent can ask for the whole page.
 - The agent can name a page to open first. Your preview goes to that page.
 - The agent can ask for a width from 320 to 1920 pixels, to see the page as a phone or a desk lays it out. Your preview is that wide for the moment of the picture, then as it was.
 - The picture is taken when the page has not changed for half a second. A page that loads its data more slowly can be drawn before the data arrives.
+- If no tab can draw the preview and its command [gives a still](adapters.md#a-still-for-the-agent), the agent gets that picture. It shows the program's screen without the page.
 - The picture leaves out [what a mark's picture leaves out](preview.md#what-the-picture-leaves-out). The agent is told what was left out.
 
 ## Claude Code

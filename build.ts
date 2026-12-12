@@ -23,7 +23,7 @@ const DOCS = "docs";
 // from the Toyon repository) follows in a last group, alphabetically, until it is given a place.
 const GROUPS: [label: string, names: string[]][] = [
   ["Start", ["install", "using", "features"]],
-  ["Your project", ["settings", "backends", "commands", "preview", "agents"]],
+  ["Your project", ["settings", "backends", "commands", "preview", "adapters", "agents"]],
   ["Access and security", ["phone", "remote", "trust", "policy"]],
 ];
 const REST = "More";
@@ -34,13 +34,14 @@ const ORDER = GROUPS.flatMap(([, names]) => names);
 // a command is set as code the way the docs set it. A doc with no line here (one just synced
 // from the Toyon repository) shows its first sentence until it is given one.
 const LINES: Record<string, string> = {
-  install: "Requirements, updates and uninstalling.",
+  install: "The Mac app and npm: requirements, updates and uninstalling.",
   using: "Chats, the preview, permission modes and landing.",
   features: "Splitting off work, pull requests, themes and automatic commit messages.",
   settings: "The settings file: setup, run, check, land and ports.",
   backends: "Sharing a backend between chats, and a database per chat.",
   commands: "Every `toyon` command.",
   preview: "The picker, and what the agent is told about your page.",
+  adapters: "A preview for a game, a phone app or an emulator.",
   agents: "Claude Code, Codex and OpenCode, compared.",
   phone: "Open Toyon from your phone or another computer.",
   remote: "Run Toyon on your own domain, Tailscale, Fly or another host.",
@@ -49,7 +50,7 @@ const LINES: Record<string, string> = {
 };
 // A doc's title on the index, where its own says more than a row of the list needs: the line
 // beside it carries the rest.
-const TITLES: Record<string, string> = { backends: "Backends", phone: "Phone", remote: "Hosting", policy: "Policy" };
+const TITLES: Record<string, string> = { backends: "Backends", adapters: "Adapters", phone: "Phone", remote: "Hosting", policy: "Policy" };
 // A doc that reads as part of another one: it is left off the index, and its way up is the doc
 // it belongs to. The Toyon repository keeps its docs in one flat folder, so the tree is named here.
 const UNDER: Record<string, string> = { shortcuts: "features" };

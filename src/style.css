@@ -371,6 +371,47 @@ footer a:hover {
   font-size: 0.9rem;
 }
 
+/* What the page offers first depends on the machine: on a Mac the download, anywhere else the
+   npm line. Both are written in the page, in the hero and under "On your machine", and
+   index.html marks <html> on a Mac before the first paint. With no script the npm line shows.
+   What is not shown is out of the tab order too. */
+html:not(.mac) .on-mac,
+.mac .off-mac {
+  display: none;
+}
+
+/* The download, the page's one button: the ink, filled, the size of the command's box it stands
+   in for, and the berry under the pointer like every other link here. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1rem;
+  font-family: var(--face-ui);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--paper);
+  background: var(--ink);
+  border-radius: 4px;
+  text-decoration: none;
+  transition: background-color 150ms;
+}
+
+.button:hover {
+  background: var(--berry);
+}
+
+/* the shell's icon rules: a 16px box, one 1.3 stroke */
+.button svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* Sections */
 
 /* One left edge. Every section spans the column; prose inside it stops at the
@@ -472,22 +513,34 @@ section {
   gap: 3rem var(--gutter);
 }
 
-/* The columns are the same height, and each one's link sits on the bottom edge, so the two links
-   share a line whatever the words above them wrap to: the left has a code block the right has not,
-   so their text alone never comes out even. */
+/* The columns are the same height, and each one's links sit on the bottom edge, so they share
+   a line whatever the words above them wrap to. */
 .run > div {
   display: flex;
   flex-direction: column;
 }
 
-/* The link is the column's last line and carries no margin under it, so the gap to the next
+/* The links are the column's last line and carry no margin under it, so the gap to the next
    section's title is the section's own and nothing more. */
-.run > div > .note:last-child {
+.run .links {
   margin-top: auto;
   margin-bottom: 0;
 }
 
+.run .links a + a {
+  margin-left: 1.5rem;
+}
+
 .run pre {
+  margin-bottom: 1rem;
+}
+
+/* On a Mac the download stands where the command's box does, at the box's height (its padding
+   and one line of the mono), so the notes of the two columns start on one line. */
+.run .button {
+  align-self: flex-start;
+  height: calc(2rem + 1.6 * 0.78rem);
+  padding: 0 1.25rem;
   margin-bottom: 1rem;
 }
 
